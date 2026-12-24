@@ -1,3 +1,5 @@
 page-flip 2.0.7 (StPageFlip), MIT License, https://github.com/Nodlik/StPageFlip
 pdf.js 3.11.174 (Mozilla), Apache License 2.0, https://github.com/mozilla/pdf.js
 Vendored locally so the page never depends on a CDN.
+stille-nacht.mid: "Stille Nacht" by F. X. Gruber, Mutopia Project, Public Domain (CC no rights reserved), https://www.mutopiaproject.org/ftp/GruberFX/stille-orig/stille-orig.mid
+music.js: written for this booklet, plays that MIDI with the Web Audio API.
