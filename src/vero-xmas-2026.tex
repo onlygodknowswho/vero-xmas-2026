@@ -1,70 +1,136 @@
-% Vero christmas booklet, 2026. Same look as the 24 booklet: A5, Latin Modern Roman 12, lowercase, centered.
+% Vero christmas booklet, 2026. Same look as the 24 booklet: A5, Latin Modern Roman 12, lowercase, centered,
+% an italic title near the top of each page and one short sentence per line.
 % Build: tectonic src/vero-xmas-2026.tex  (output is copied to booklet/vero-xmas-2026/xmas.pdf)
 \documentclass[a5paper,12pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=24mm]{geometry}
+\usepackage[margin=20mm]{geometry}
 \usepackage[pdfauthor={Ted},pdftitle={merry christmas, vero}]{hyperref}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
+\linespread{1.12}
 \pagestyle{empty}
 
-% One line of the poem, centered, with a fixed gap after it.
-\newcommand{\say}[1]{{\large #1}\par\vspace{1.1em}}
-% A sign-off line (used on the last page), a little tighter.
-\newcommand{\sign}[1]{{\large #1}\par\vspace{0.6em}}
+% Title at the top of a page, in italics.
+\newcommand{\pagetitle}[1]{\vspace*{14mm}{\Large\itshape #1}\par\vspace*{\fill}}
+% One line of text.
+\newcommand{\row}[1]{#1\par}
+% A gap between two thoughts.
+\newcommand{\gap}{\vspace{1.25em}}
+% End of page: push the text block to the middle of the page.
+\newcommand{\pageend}{\vspace*{\fill}\vspace*{14mm}\newpage}
 
 \begin{document}
+\centering
 
 % page 1
-\vspace*{\fill}
-\centering
-\say{its Ted, aka Banana Milk.}
-\say{we met in 2021 on kakaotalk.}
-\say{time flies right.}
-\vspace*{\fill}
-\newpage
+\pagetitle{hi vero}
+\row{its Ted, aka Banana Milk.}
+\gap
+\row{we met in 2021 on kakaotalk.}
+\row{that is five years on the calendar.}
+\row{time flies right.}
+\gap
+\row{one chat turned into another,}
+\row{and here we are.}
+\gap
+\row{i made this little book for u.}
+\row{so grab a drink, maybe a banana milk,}
+\row{and turn the page.}
+\pageend
 
 % page 2
-\vspace*{\fill}
-\centering
-\say{we get old, and another christmas comes.}
-\say{new year 2027 near,}
-\say{i hope we are still keeping in touch.}
-\vspace*{\fill}
-\newpage
+\pagetitle{another christmas}
+\row{we get old, and another christmas comes.}
+\row{it comes faster every year.}
+\gap
+\row{new year 2027 is near.}
+\row{the lights go up, the year winds down,}
+\row{and we both get a little older.}
+\gap
+\row{i hope we are still keeping in touch.}
+\row{not only on days like this.}
+\row{the quiet weeks count too.}
+\gap
+\row{even when we are both busy,}
+\row{i hope we still find a way to say hi.}
+\row{so let this be my hi.}
+\pageend
 
 % page 3
-\vspace*{\fill}
-\centering
-\say{you are getting wiser}
-\say{and more beautiful each year.}
-\vspace*{\fill}
-\newpage
+\pagetitle{each year}
+\row{you are getting wiser}
+\row{and more beautiful each year.}
+\gap
+\row{i say it plain, because it is true.}
+\gap
+\row{time does that to some people.}
+\row{it sharpens u and softens u}
+\row{at the same time.}
+\row{u are one of them.}
+\gap
+\row{and it is not only how u look.}
+\row{it is how u carry it.}
+\gap
+\row{so keep going.}
+\row{keep getting wiser.}
+\row{keep getting beautiful.}
+\pageend
 
 % page 4
-\vspace*{\fill}
-\centering
-\say{its funny to tease and roast u sometimes,}
-\say{i will do it when i could.}
-\vspace*{\fill}
-\newpage
+\pagetitle{fair warning}
+\row{its funny to tease and roast u sometimes,}
+\row{i will do it when i could.}
+\gap
+\row{think of it as a love language.}
+\row{i only roast people i like.}
+\gap
+\row{so if a message from Banana Milk}
+\row{shows up full of insults,}
+\row{that is affection.}
+\gap
+\row{u can roast me back.}
+\row{i can take it. i think.}
+\gap
+\row{but i get the first hit.}
+\pageend
 
 % page 5
-\vspace*{\fill}
-\centering
-\say{i pray for u.}
-\say{pls pray for me too.}
-\vspace*{\fill}
-\newpage
+\pagetitle{a prayer}
+\row{i pray for u.}
+\gap
+\row{not loud, and not announced,}
+\row{but i do.}
+\gap
+\row{for ur health, ur peace,}
+\row{and the things u carry}
+\row{that nobody sees.}
+\row{for the year ahead to be kind to u.}
+\gap
+\row{pls pray for me too.}
+\row{i need it more than i show.}
+\gap
+\row{a short one is enough.}
+\row{God hears the short ones too.}
+\gap
+\row{that way we carry each other,}
+\row{even when we are not talking.}
+\pageend
 
 % page 6
-\vspace*{\fill}
-\centering
-\sign{lots of love,}
-\sign{xoxo,}
-{\large\itshape ted.}\par
-\vspace*{\fill}
+\pagetitle{merry christmas}
+\row{merry christmas, vero.}
+\gap
+\row{have a blessed christmas}
+\row{and a bright 2027.}
+\gap
+\row{thank u for the years,}
+\row{and for still being here.}
+\gap\gap
+\row{lots of love,}
+\row{xoxo,}
+{\itshape ted.}\par
+\vspace*{\fill}\vspace*{14mm}
 
 \end{document}
