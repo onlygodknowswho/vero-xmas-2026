@@ -1,0 +1,70 @@
+% Vero christmas booklet, 2026. Same look as the 24 booklet: A5, Latin Modern Roman 12, lowercase, centered.
+% Build: tectonic src/vero-xmas-2026.tex  (output is copied to booklet/vero-xmas-2026/xmas.pdf)
+\documentclass[a5paper,12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage[pdfauthor={Ted},pdftitle={merry christmas, vero}]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\pagestyle{empty}
+
+% One line of the poem, centered, with a fixed gap after it.
+\newcommand{\say}[1]{{\large #1}\par\vspace{1.1em}}
+% A sign-off line (used on the last page), a little tighter.
+\newcommand{\sign}[1]{{\large #1}\par\vspace{0.6em}}
+
+\begin{document}
+
+% page 1
+\vspace*{\fill}
+\centering
+\say{its Ted, aka Banana Milk.}
+\say{we met in 2021 on kakaotalk.}
+\say{time flies right.}
+\vspace*{\fill}
+\newpage
+
+% page 2
+\vspace*{\fill}
+\centering
+\say{we get old, and another christmas comes.}
+\say{new year 2027 near,}
+\say{i hope we are still keeping in touch.}
+\vspace*{\fill}
+\newpage
+
+% page 3
+\vspace*{\fill}
+\centering
+\say{you are getting wiser}
+\say{and more beautiful each year.}
+\vspace*{\fill}
+\newpage
+
+% page 4
+\vspace*{\fill}
+\centering
+\say{its funny to tease and roast u sometimes,}
+\say{i will do it when i could.}
+\vspace*{\fill}
+\newpage
+
+% page 5
+\vspace*{\fill}
+\centering
+\say{i pray for u.}
+\say{pls pray for me too.}
+\vspace*{\fill}
+\newpage
+
+% page 6
+\vspace*{\fill}
+\centering
+\sign{lots of love,}
+\sign{xoxo,}
+{\large\itshape ted.}\par
+\vspace*{\fill}
+
+\end{document}

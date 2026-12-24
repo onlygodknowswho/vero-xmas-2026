@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1c1a19">
+<title>merry christmas, vero</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c1a19'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='30' text-anchor='middle' fill='%23f3ede4'%3Ev%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #1c1a19;
+    --bg-soft: #262321;
+    --paper: #f3ede4;
+    --muted: #a89f94;
+    --line: #3a3532;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 35%, var(--bg-soft) 0%, var(--bg) 70%);
+    color: var(--paper);
+    font-family: Georgia, "Times New Roman", serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 2vw 0;
+    position: relative;
+  }
+  #bookbox {
+    position: relative;
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  #bookbox.ready { opacity: 1; }
+  #book { width: 100%; }
+  .page { background: #fff; overflow: hidden; }
+  #loading, #fallback {
+    position: absolute;
+    color: var(--muted);
+    font-style: italic;
+    letter-spacing: 0.04em;
+    text-align: center;
+    padding: 0 24px;
+  }
+  #fallback { display: none; font-style: normal; }
+  #fallback a, noscript a { color: var(--paper); }
+  #bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+    color: var(--muted);
+    font-size: 15px;
+  }
+  #bar button, #bar a {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    border-radius: 999px;
+    padding: 9px 18px;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  #bar button:hover, #bar a:hover { background: var(--bg-soft); border-color: var(--muted); }
+  #bar button:disabled { opacity: 0.35; cursor: default; }
+  #count { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+  noscript { color: var(--paper); text-align: center; padding: 24px; }
+  @media (max-width: 520px) {
+    #bar { gap: 8px; font-size: 14px; }
+    #bar button, #bar a { padding: 8px 13px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="loading">opening...</div>
+  <div id="fallback">the book could not open here. <a href="xmas.pdf">open the pdf</a>.</div>
+  <div id="bookbox"><div id="book" aria-label="book for vero"></div></div>
+</div>
+<div id="bar">
+  <button id="prev" type="button" aria-label="previous page">&larr;</button>
+  <span id="count" aria-live="polite">&nbsp;</span>
+  <button id="next" type="button" aria-label="next page">&rarr;</button>
+  <a id="download" href="xmas.pdf" download>download pdf</a>
+</div>
+<noscript>
+  <p>this page needs javascript to turn the pages. <a href="xmas.pdf">open the pdf</a> instead.</p>
+</noscript>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/page-flip.browser.js"></script>
+<script>
+(function () {
+  // The book is the PDF itself: xmas.pdf is read in the browser by pdf.js, nothing is pre-converted.
+  // Every page is a canvas drawn from the PDF at the screen's real pixel density, and redrawn when the size changes,
+  // so the text stays sharp on retina phones and big monitors.
+  var PDF_URL = 'xmas.pdf';
+  var BAR_HEIGHT = 84;
+  var MAX_CANVAS_WIDTH = 2200;   // cap per page, keeps memory sane on phones
+  var MAX_DENSITY = 3;
+  // Two pages (a spread) only when both together are at least SPREAD_MIN_BLOCK wide and the spread is not much
+  // smaller than a single page would be. The flip library shows one page below 2 * MIN_PAGE_WIDTH, so these agree.
+  var MIN_PAGE_WIDTH = 380;
+  var SPREAD_MIN_BLOCK = 2 * MIN_PAGE_WIDTH + 10;
+  var SINGLE_MAX_WIDTH = 2 * MIN_PAGE_WIDTH - 20;
+
+  var box = document.getElementById('bookbox');
+  var book = document.getElementById('book');
+  var loading = document.getElementById('loading');
+  var fallback = document.getElementById('fallback');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var count = document.getElementById('count');
+
+  var ratio = 1.4189;            // page height / width, replaced by the real value from the PDF
+  var pdfPages = [];             // pdf.js page objects
+  var canvases = [];             // one visible canvas per page
+  var flip = null;
+  var renderToken = 0;           // lets a newer render cancel an older one
+  var renderedWidth = 0;         // css page width the canvases were last drawn for
+  var spreadMode = true;
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+
+  function layout() {
+    var availW = window.innerWidth * 0.96;
+    var availH = window.innerHeight - BAR_HEIGHT - 12;
+    var spreadH = Math.min(availH, (availW / 2) * ratio);
+    var singleH = Math.min(availH, availW * ratio);
+    var spreadBlock = 2 * (spreadH / ratio);
+    spreadMode = spreadBlock >= SPREAD_MIN_BLOCK && spreadH >= 0.8 * singleH;
+    if (spreadMode) {
+      box.style.width = Math.floor(spreadBlock) + 'px';
+    } else {
+      box.style.width = Math.floor(Math.min(singleH / ratio, SINGLE_MAX_WIDTH)) + 'px';
+    }
+  }
+
+  function cssPageWidth() {
+    var width = box.getBoundingClientRect().width;
+    if (spreadMode) { return width / 2; }
+    return width;
+  }
+
+  function density() {
+    return Math.min(window.devicePixelRatio || 1, MAX_DENSITY);
+  }
+
+  // Draw one PDF page into its visible canvas at targetPx wide. Drawn off screen first, so a redraw never flashes blank.
+  function drawPage(index, targetPx) {
+    var page = pdfPages[index];
+    var base = page.getViewport({ scale: 1 });
+    var viewport = page.getViewport({ scale: targetPx / base.width });
+    var off = document.createElement('canvas');
+    off.width = Math.floor(viewport.width);
+    off.height = Math.floor(viewport.height);
+    var context = off.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, off.width, off.height);
+    return page.render({ canvasContext: context, viewport: viewport }).promise.then(function () {
+      var target = canvases[index];
+      target.width = off.width;
+      target.height = off.height;
+      target.getContext('2d').drawImage(off, 0, 0);
+    });
+  }
+
+  function drawAll(showProgress) {
+    var token = ++renderToken;
+    var cssWidth = cssPageWidth();
+    var targetPx = Math.min(MAX_CANVAS_WIDTH, Math.ceil(cssWidth * density()));
+    renderedWidth = cssWidth;
+    var chain = Promise.resolve();
+    pdfPages.forEach(function (page, index) {
+      chain = chain.then(function () {
+        if (token !== renderToken) { return null; }          // a newer render took over
+        if (showProgress) { loading.textContent = 'opening... ' + (index + 1) + ' / ' + pdfPages.length; }
+        return drawPage(index, targetPx);
+      });
+    });
+    return chain;
+  }
+
+  function refresh() {
+    var index = flip.getCurrentPageIndex();
+    count.textContent = (index + 1) + ' / ' + pdfPages.length;
+    prev.disabled = index <= 0;
+    next.disabled = index >= pdfPages.length - 1;
+  }
+
+  function loadPages(pdf) {
+    var loads = [];
+    for (var n = 1; n <= pdf.numPages; n++) { loads.push(pdf.getPage(n)); }
+    return Promise.all(loads).then(function (pages) { pdfPages = pages; });
+  }
+
+  function buildPageElements() {
+    var elements = [];
+    pdfPages.forEach(function () {
+      var el = document.createElement('div');
+      el.className = 'page';
+      var canvas = document.createElement('canvas');
+      el.appendChild(canvas);
+      book.appendChild(el);
+      elements.push(el);
+      canvases.push(canvas);
+    });
+    return elements;
+  }
+
+  function start() {
+    var base = pdfPages[0].getViewport({ scale: 1 });
+    ratio = base.height / base.width;
+    layout();
+    var elements = buildPageElements();
+    return drawAll(true).then(function () {
+      flip = new St.PageFlip(book, {
+        width: Math.round(base.width),
+        height: Math.round(base.height),
+        size: 'stretch',
+        minWidth: MIN_PAGE_WIDTH,
+        maxWidth: 2000,
+        minHeight: 100,
+        maxHeight: 4000,
+        showCover: true,
+        usePortrait: true,
+        drawShadow: true,
+        maxShadowOpacity: 0.45,
+        flippingTime: 850,
+        mobileScrollSupport: false,
+        autoSize: true
+      });
+      flip.loadFromHTML(elements);
+      // The library forces a css minimum width on its container when the pages load, which breaks small screens.
+      // Only its MIN_PAGE_WIDTH setting (the one-page versus two-page threshold) is wanted, so drop the css minimums.
+      book.style.minWidth = '0px';
+      book.style.minHeight = '0px';
+      flip.update();
+      loading.style.display = 'none';
+      box.classList.add('ready');
+      refresh();
+      flip.on('flip', refresh);
+      flip.on('changeOrientation', refresh);
+      prev.addEventListener('click', function () { flip.flipPrev(); });
+      next.addEventListener('click', function () { flip.flipNext(); });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowRight') { flip.flipNext(); }
+        if (event.key === 'ArrowLeft') { flip.flipPrev(); }
+      });
+      var timer = null;
+      window.addEventListener('resize', function () {
+        layout();
+        flip.update();
+        refresh();
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var width = cssPageWidth();
+          if (Math.abs(width - renderedWidth) / renderedWidth > 0.08) { drawAll(false); }
+        }, 220);
+      });
+    });
+  }
+
+  pdfjsLib.getDocument(PDF_URL).promise
+    .then(loadPages)
+    .then(start)
+    .catch(function (error) {
+      console.error('book failed to open', error);
+      loading.style.display = 'none';
+      fallback.style.display = 'block';
+    });
+})();
+</script>
+</body>
+</html>

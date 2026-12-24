@@ -1,0 +1,3 @@
+page-flip 2.0.7 (StPageFlip), MIT License, https://github.com/Nodlik/StPageFlip
+pdf.js 3.11.174 (Mozilla), Apache License 2.0, https://github.com/mozilla/pdf.js
+Vendored locally so the page never depends on a CDN.
